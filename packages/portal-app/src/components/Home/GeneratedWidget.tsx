@@ -20,6 +20,8 @@ const NAMESPACES = ['default'];
 export interface GeneratedWidgetContentProps {
   /** Which ready-made widget to draw. Unknown or missing values use the first. */
   preset?: string;
+  /** Saved widget specification; takes precedence over demo presets. */
+  spec?: unknown;
 }
 
 /**
@@ -29,12 +31,13 @@ export interface GeneratedWidgetContentProps {
  */
 export function GeneratedWidgetContent({
   preset,
+  spec,
 }: GeneratedWidgetContentProps) {
   const key: Preset = isPreset(preset) ? preset : 'byEnvironment';
   return (
     <div>
       <GenUiWidget
-        spec={deploymentSpecs[key]}
+        spec={spec !== undefined ? spec : deploymentSpecs[key]}
         catalog={catalogWithDeployments}
         fetchPage={fetchPage}
         namespaces={NAMESPACES}
