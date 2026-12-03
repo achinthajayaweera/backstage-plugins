@@ -13,7 +13,12 @@ import SearchIcon from '@material-ui/icons/Search';
 import { makeStyles } from '@material-ui/core/styles';
 import type { AddWidgetDialogProps } from '@backstage/plugin-home/alpha';
 import { InfoCard } from '@backstage/core-components';
-import { matchPrompt, presetTitle } from './promptMatcher';
+import {
+  ComposeResponse,
+  catalogWithDeployments,
+  validateSpec,
+} from '@openchoreo/genui-core';
+import { composeMockPrompt } from './mockCompose';
 import { widgetPreviews } from './widgetPreviews';
 
 const GENERATED_WIDGET = 'OpenChoreoGeneratedWidget';
@@ -159,17 +164,36 @@ export function PromptAddWidgetDialog(props: PromptAddWidgetDialogProps) {
   }, [widgets, query]);
 
   const submit = () => {
-    const preset = matchPrompt(text);
     const widget = widgets.find(w => w.name === GENERATED_WIDGET);
-    if (!preset || !widget) {
+    const parsed = ComposeResponse.safeParse(composeMockPrompt(text));
+
+    if (!widget || !parsed.success) {
+      setMessage('Could not create this widget.');
+      return;
+    }
+
+    const response = parsed.data;
+
+    if (response.type !== 'spec') {
       setMessage(
-        `I can't build that yet. Try asking about deployments, for example: ${EXAMPLE_PROMPTS[0]}`,
+        response.type === 'refusal' ? response.message : response.question,
       );
       return;
     }
+
+    const issues = validateSpec(response.spec, catalogWithDeployments);
+
+    if (issues.length > 0) {
+      setMessage('This widget uses unsupported data or operations.');
+      return;
+    }
+
     setMessage(undefined);
     setText('');
-    handleAdd(widget, { preset, title: presetTitle(preset) });
+    handleAdd(widget, {
+      spec: response.spec,
+      title: response.spec.title,
+    });
   };
 
   return (

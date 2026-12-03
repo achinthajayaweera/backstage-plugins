@@ -1,3 +1,4 @@
+import { deploymentSpecs } from '@openchoreo/genui-core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PromptAddWidgetDialog } from './PromptAddWidgetDialog';
@@ -22,15 +23,17 @@ const setup = () => {
 };
 
 describe('PromptAddWidgetDialog', () => {
-  it('adds the generated widget with the matched preset', async () => {
+  it('adds the generated widget with a validated specification', async () => {
     const handleAdd = setup();
+
     await userEvent.type(
       screen.getByLabelText('Describe the widget you want'),
       'deployments by status as a pie chart{enter}',
     );
+
     expect(handleAdd).toHaveBeenCalledWith(widgets[0], {
-      preset: 'byStatus',
-      title: 'Deployments by status',
+      spec: deploymentSpecs.byStatus,
+      title: deploymentSpecs.byStatus.title,
     });
   });
 
