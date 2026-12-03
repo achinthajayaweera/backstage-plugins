@@ -1,4 +1,5 @@
 import { createFrontendModule } from '@backstage/frontend-plugin-api';
+import { generatedWidgetSettingsSchema } from './generatedWidgetSettingsSchema';
 import {
   HomePageWidgetBlueprint,
   HomePageLayoutBlueprint,
@@ -82,26 +83,7 @@ const generatedWidget = HomePageWidgetBlueprint.make({
     description:
       'A chart or number drawn from a ready-made widget spec, using sample data. Pick which one with the settings icon.',
     layout: defaultWidgetLayout,
-    settings: {
-      schema: {
-        title: 'Generated widget',
-        type: 'object',
-        properties: {
-          title: { type: 'string', title: 'Title' },
-          preset: {
-            type: 'string',
-            title: 'Widget',
-            default: 'byEnvironment',
-            oneOf: [
-              { const: 'byEnvironment', title: 'Deployments per environment' },
-              { const: 'activeCount', title: 'Active deployments' },
-              { const: 'perDay', title: 'Deployments per day' },
-              { const: 'byStatus', title: 'Deployments by status' },
-            ],
-          },
-        },
-      },
-    },
+    settings: { schema: generatedWidgetSettingsSchema },
     components: async () => {
       const { GeneratedWidgetContent } = await import('./GeneratedWidget');
       return { Content: GeneratedWidgetContent };
