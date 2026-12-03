@@ -6,6 +6,7 @@ import DialogTitle from '@material-ui/core/DialogTitle';
 import InputAdornment from '@material-ui/core/InputAdornment';
 import InputBase from '@material-ui/core/InputBase';
 import ButtonBase from '@material-ui/core/ButtonBase';
+import Button from '@material-ui/core/Button';
 import MenuItem from '@material-ui/core/MenuItem';
 import TextField from '@material-ui/core/TextField';
 import Typography from '@material-ui/core/Typography';
@@ -15,10 +16,12 @@ import type { AddWidgetDialogProps } from '@backstage/plugin-home/alpha';
 import { InfoCard } from '@backstage/core-components';
 import {
   ComposeResponse,
+  type ComposeResponseT,
   catalogWithDeployments,
   validateSpec,
 } from '@openchoreo/genui-core';
 import { composeMockPrompt } from './mockCompose';
+import { GeneratedWidgetContent } from './GeneratedWidget';
 import { widgetPreviews } from './widgetPreviews';
 
 const GENERATED_WIDGET = 'OpenChoreoGeneratedWidget';
@@ -63,6 +66,23 @@ const useStyles = makeStyles(theme => ({
   },
   model: { marginTop: theme.spacing(1.5), minWidth: 260 },
   message: { marginTop: theme.spacing(1) },
+  generatedPreview: {
+    border: `1px solid ${theme.palette.divider}`,
+    borderRadius: theme.spacing(1),
+    padding: theme.spacing(2),
+    marginBottom: theme.spacing(2),
+  },
+  generatedPreviewContent: {
+    width: '100%',
+    minHeight: 300,
+    marginTop: theme.spacing(2),
+  },
+  previewActions: {
+    display: 'flex',
+    justifyContent: 'flex-end',
+    gap: theme.spacing(1),
+    marginTop: theme.spacing(2),
+  },
   search: { marginBottom: theme.spacing(2) },
   grid: {
     display: 'flex',
@@ -144,6 +164,9 @@ export function PromptAddWidgetDialog(props: PromptAddWidgetDialogProps) {
   const [expanded, setExpanded] = useState(false);
   const [model, setModel] = useState('anthropic');
   const [message, setMessage] = useState<string | undefined>();
+  const [preview, setPreview] = useState<
+    Extract<ComposeResponseT, { type: 'spec' }> | undefined
+  >();
   const [index, setIndex] = useState(0);
   const [query, setQuery] = useState('');
 
@@ -189,11 +212,20 @@ export function PromptAddWidgetDialog(props: PromptAddWidgetDialogProps) {
     }
 
     setMessage(undefined);
-    setText('');
+    setPreview(response);
+  };
+
+  const addPreview = () => {
+    const widget = widgets.find(w => w.name === GENERATED_WIDGET);
+    if (!widget || !preview) return;
+
     handleAdd(widget, {
-      spec: response.spec,
-      title: response.spec.title,
+      spec: preview.spec,
+      title: preview.spec.title,
     });
+    setPreview(undefined);
+    setText('');
+    setMessage(undefined);
   };
 
   return (
@@ -211,6 +243,7 @@ export function PromptAddWidgetDialog(props: PromptAddWidgetDialogProps) {
               onChange={e => {
                 setText(e.target.value);
                 setMessage(undefined);
+                setPreview(undefined);
               }}
               onKeyDown={e => {
                 if (e.key === 'Enter' && text.trim()) {
@@ -256,6 +289,27 @@ export function PromptAddWidgetDialog(props: PromptAddWidgetDialogProps) {
             </Typography>
           )}
         </div>
+        {preview && (
+          <div
+            className={classes.generatedPreview}
+            aria-label="Generated widget preview"
+          >
+            <Typography variant="subtitle1">
+              Preview: {preview.spec.title}
+            </Typography>
+            <div className={classes.generatedPreviewContent}>
+              <GeneratedWidgetContent spec={preview.spec} />
+            </div>
+            <div className={classes.previewActions}>
+              <Button onClick={() => setPreview(undefined)}>
+                Cancel preview
+              </Button>
+              <Button variant="contained" color="primary" onClick={addPreview}>
+                Add to dashboard
+              </Button>
+            </div>
+          </div>
+        )}
         <TextField
           fullWidth
           variant="outlined"

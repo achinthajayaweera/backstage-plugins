@@ -3,6 +3,10 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PromptAddWidgetDialog } from './PromptAddWidgetDialog';
 
+jest.mock('./GeneratedWidget', () => ({
+  GeneratedWidgetContent: () => <div>Sample widget preview</div>,
+}));
+
 const widgets = [
   { name: 'OpenChoreoGeneratedWidget', title: 'Generated widget (preview)' },
   { name: 'OpenChoreoQuickActions', title: 'Quick Actions' },
@@ -23,7 +27,7 @@ const setup = () => {
 };
 
 describe('PromptAddWidgetDialog', () => {
-  it('adds the generated widget with a validated specification', async () => {
+  it('previews a spec without immediately adding a widget', async () => {
     const handleAdd = setup();
 
     await userEvent.type(
@@ -31,10 +35,48 @@ describe('PromptAddWidgetDialog', () => {
       'deployments by status as a pie chart{enter}',
     );
 
+    expect(
+      screen.getByText('Preview: Deployments by status'),
+    ).toBeInTheDocument();
+    expect(handleAdd).not.toHaveBeenCalled();
+  });
+
+  it('adds the exact previewed specification when confirmed', async () => {
+    const handleAdd = setup();
+
+    await userEvent.type(
+      screen.getByLabelText('Describe the widget you want'),
+      'deployments by status as a pie chart{enter}',
+    );
+
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: 'Add to dashboard',
+      }),
+    );
+
     expect(handleAdd).toHaveBeenCalledWith(widgets[0], {
       spec: deploymentSpecs.byStatus,
       title: deploymentSpecs.byStatus.title,
     });
+  });
+
+  it('discards a preview without adding a widget', async () => {
+    const handleAdd = setup();
+
+    await userEvent.type(
+      screen.getByLabelText('Describe the widget you want'),
+      'deployments by status as a pie chart{enter}',
+    );
+
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: 'Cancel preview',
+      }),
+    );
+
+    expect(screen.queryByText('Preview: Deployments by status')).toBeNull();
+    expect(handleAdd).not.toHaveBeenCalled();
   });
 
   it('explains when the prompt cannot be built', async () => {
